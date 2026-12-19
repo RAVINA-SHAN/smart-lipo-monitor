@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART LiPo CHARGING &amp; MONITORING SYSTEM</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. SYSTEM OVERVIEW -->
+    <header class="panel header-panel" id="section-overview">
+      <div class="header-brand">
+        <div class="brand-icon">3S</div>
+        <div>
+          <div class="kicker">12V SMPS &rarr; SKYRC B6 V2 &rarr; 11.1V 5400mAh LiPo (MAX 12.6V · 2.7A)</div>
+          <h1>SMART LiPo CHARGING &amp; MONITORING</h1>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select id="portSelect" class="port-select" aria-label="Select Serial COM Port">
+          <option value="AUTO">AUTO DETECT COM PORT</option>
+        </select>
+        <button type="button" id="refreshPortsBtn" class="btn-outline">REFRESH</button>
+        <button type="button" id="connectPortBtn" class="btn-primary">CONNECT</button>
+
+        <div class="conn-pill" id="connPill" data-state="disconnected">
+          <span class="conn-dot"></span>
+          <span id="connText">DISCONNECTED</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CHARGING PROCESS SUMMARY BAR -->
+    <section class="panel process-bar">
+      <div class="metric-tile">
+        <span class="tile-label">CHARGING PHASE</span>
+        <span class="tile-val cyan" id="procPhase">--</span>
+      </div>
+      <div class="metric-tile">
+        <span class="tile-label">COMPLETION STATUS</span>
+        <span class="tile-val" id="procCompletion">DISCONNECTED</span>
+      </div>
+      <div class="metric-tile">
+        <span class="tile-label">CHARGING PROGRESS</span>
+        <span class="tile-val mono" id="procProgress">--</span>
+        <div class="progress-track"><div class="progress-fill" id="procProgressBar" style="width: 0%"></div></div>
+      </div>
+      <div class="metric-tile">
+        <span class="tile-label">ELAPSED TIME</span>
+        <span class="tile-val mono" id="procElapsed">00:00:00</span>
+      </div>
+    </section>
+
+    <div class="two-col-grid">
+      <!-- 2. SMPS MONITORING -->
+      <section class="panel" id="section-smps">
+        <div class="panel-head">
+          <h2>SMPS Monitoring</h2>
+          <span class="badge badge-neutral" id="smpsStatusBadge">DISCONNECTED</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="tile-label">SMPS OUTPUT VOLTAGE <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono cyan" id="smpsVoltage">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">SMPS OUTPUT CURRENT <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono" id="smpsCurrent">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">INPUT POWER <em class="tag-calc">CALCULATED</em></span>
+            <span class="tile-val mono" id="smpsPower">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">CHARGER INPUT VOLTAGE <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono" id="chargerInputV">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. BATTERY MONITORING -->
+      <section class="panel" id="section-battery">
+        <div class="panel-head">
+          <h2>Battery Monitoring</h2>
+          <span class="badge badge-neutral" id="battStatusBadge">NO DATA</span>
+        </div>
+        <div class="metrics-grid three-col">
+          <div class="metric-tile">
+            <span class="tile-label">TOTAL VOLTAGE <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono cyan" id="battVoltage">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">CHARGING CURRENT <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono" id="battCurrent">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">CHARGING POWER <em class="tag-calc">CALCULATED</em></span>
+            <span class="tile-val mono" id="battPower">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">CHARGED CAPACITY <em class="tag-calc">CALCULATED</em></span>
+            <span class="tile-val mono" id="battMah">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">STATE OF CHARGE <em class="tag-est">ESTIMATED (OCV)</em></span>
+            <span class="tile-val mono" id="battSoc">--</span>
+          </div>
+          <div class="metric-tile">
+            <span class="tile-label">TEMPERATURE <em class="tag-meas">MEASURED</em></span>
+            <span class="tile-val mono" id="battTemp">--</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. INDIVIDUAL CELL MONITORING -->
+    <section class="panel" id="section-cells">
+      <div class="panel-head">
+        <h2>Individual Cell Monitoring (3S Balance Tap)</h2>
+        <span class="badge badge-neutral" id="balanceBadge">UNAVAILABLE</span>
+      </div>
+      <div class="cells-grid">
+        <div class="cell-card">
+          <span class="tile-label">CELL 1 <em class="tag-meas">MEASURED</em></span>
+          <span class="cell-volts mono cyan" id="cell1V">--</span>
+        </div>
+        <div class="cell-card">
+          <span class="tile-label">CELL 2 <em class="tag-meas">MEASURED</em></span>
+          <span class="cell-volts mono cyan" id="cell2V">--</span>
+        </div>
+        <div class="cell-card">
+          <span class="tile-label">CELL 3 <em class="tag-meas">MEASURED</em></span>
+          <span class="cell-volts mono cyan" id="cell3V">--</span>
+        </div>
+        <div class="cell-card">
+          <span class="tile-label">CELL VOLTAGE DIFF (&Delta;V) <em class="tag-calc">CALCULATED</em></span>
+          <span class="cell-volts mono" id="cellDiffV">--</span>
+        </div>
+        <div class="cell-card">
+          <span class="tile-label">BALANCING CONDITION</span>
+          <span class="cell-volts" id="balanceCond">--</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. LIVE CHARGING GRAPHS -->
+    <section class="panel" id="section-graphs">
+      <div class="panel-head">
+        <h2>Live Charging Graphs</h2>
+        <span class="badge badge-cyan">REAL-TIME STREAM</span>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-box"><h3>Battery Voltage vs Time (V)</h3><canvas id="chartVoltage"></canvas></div>
+        <div class="chart-box"><h3>Charging Current vs Time (A)</h3><canvas id="chartCurrent"></canvas></div>
+        <div class="chart-box"><h3>Individual Cell Voltages (V)</h3><canvas id="chartCells"></canvas></div>
+        <div class="chart-box"><h3>Battery Temperature vs Time (&deg;C)</h3><canvas id="chartTemp"></canvas></div>
+        <div class="chart-box chart-wide"><h3>Charging Power vs Time (W)</h3><canvas id="chartPower"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 6. SAFETY ALERTS -->
+    <section class="panel" id="section-safety">
+      <div class="panel-head">
+        <h2>Safety Alerts (Measurement-Based)</h2>
+        <span class="badge badge-neutral" id="safetyOverallBadge">STANDBY</span>
+      </div>
+      <div class="safety-grid" id="safetyGrid"></div>
+    </section>
+
+    <!-- 7. CHARGING HISTORY -->
+    <section class="panel" id="section-history">
+      <div class="panel-head">
+        <h2>Charging History (SQLite Log)</h2>
+        <a href="/api/export.csv" class="btn-primary" download="lipo_charging_log.csv">EXPORT CSV</a>
+      </div>
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>SMPS (V)</th>
+              <th>Pack (V)</th>
+              <th>Current (A)</th>
+              <th>Power (W)</th>
+              <th>Charged (mAh)</th>
+              <th>Temp (&deg;C)</th>
+              <th>Cells (V)</th>
+              <th>Phase</th>
+              <th>Faults</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="10" class="empty-row">No logged samples yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
